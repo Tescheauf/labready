@@ -1,0 +1,897 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="color-scheme" content="dark">
+<meta name="description" content="LabReady: a local Python chat assistant for lab preparation. Walkthrough, verified test record, and how to run it.">
+<title>LabReady — lab-prep answers and saved reminders</title>
+<style>
+  :root {
+    --bg: #04060a;
+    --panel: rgba(12, 20, 36, 0.78);
+    --panel-2: rgba(18, 30, 52, 0.55);
+    --text: #e7eefb;
+    --muted: rgba(206, 220, 240, 0.74);
+    --accent: #67a9ff;
+    --accent-soft: #9cc8ff;
+    --border: rgba(120, 165, 255, 0.22);
+    --hairline: rgba(90, 165, 255, 0.45);
+  }
+
+  *,
+  *::before,
+  *::after {
+    box-sizing: border-box;
+  }
+
+  html {
+    scroll-behavior: smooth;
+  }
+
+  body {
+    margin: 0;
+    min-height: 100vh;
+    background-color: var(--bg);
+    background-image:
+      radial-gradient(60rem 30rem at 50% -12%, rgba(30, 111, 255, 0.18), transparent 64%),
+      radial-gradient(40rem 24rem at 88% 8%, rgba(0, 186, 255, 0.09), transparent 70%),
+      radial-gradient(30rem 20rem at 4% 82%, rgba(74, 92, 255, 0.08), transparent 72%);
+    background-repeat: no-repeat;
+    color: var(--text);
+    font-family: "Segoe UI", "PingFang SC", "Hiragino Sans GB",
+                 "Microsoft YaHei", "Noto Sans SC", system-ui, -apple-system, sans-serif;
+    font-size: 1rem;
+    line-height: 1.65;
+    -webkit-font-smoothing: antialiased;
+    text-rendering: optimizeLegibility;
+    overflow-x: hidden;
+  }
+
+  .wrap {
+    width: min(100% - 2.5rem, 64rem);
+    margin-inline: auto;
+  }
+
+  a {
+    color: var(--accent-soft);
+    text-decoration-thickness: 1px;
+    text-underline-offset: 3px;
+  }
+
+  a:hover {
+    color: #ffffff;
+  }
+
+  a:focus-visible,
+  summary:focus-visible {
+    outline: 2px solid var(--accent-soft);
+    outline-offset: 3px;
+    border-radius: 4px;
+  }
+
+  .skip-link {
+    position: absolute;
+    left: 1rem;
+    top: -4rem;
+    z-index: 10;
+    padding: 0.5rem 0.85rem;
+    background: #0c1628;
+    border: 1px solid var(--border);
+    border-radius: 0.5rem;
+  }
+
+  .skip-link:focus {
+    top: 1rem;
+  }
+
+  .site-header {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 0.6rem 1.5rem;
+    padding: 1.25rem 0 0.5rem;
+  }
+
+  .brand {
+    color: var(--text);
+    font-size: 1.12rem;
+    font-weight: 700;
+    letter-spacing: 0.02em;
+    text-decoration: none;
+  }
+
+  .nav {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.4rem 1.1rem;
+    font-size: 0.86rem;
+  }
+
+  .nav a {
+    color: var(--muted);
+    text-decoration: none;
+  }
+
+  .nav a:hover {
+    color: #ffffff;
+    text-decoration: underline;
+  }
+
+  main {
+    padding-bottom: 1rem;
+  }
+
+  section {
+    padding-top: clamp(2.75rem, 7vw, 4.5rem);
+    scroll-margin-top: 1rem;
+  }
+
+  .hero {
+    padding-top: clamp(2.5rem, 8vw, 5rem);
+    max-width: 46rem;
+  }
+
+  .eyebrow {
+    margin: 0 0 0.6rem;
+    color: var(--accent-soft);
+    font-size: 0.78rem;
+    letter-spacing: 0.16em;
+    text-transform: uppercase;
+  }
+
+  h1 {
+    margin: 0;
+    font-size: clamp(2.7rem, 10vw, 4.8rem);
+    line-height: 1.02;
+    letter-spacing: -0.02em;
+  }
+
+  .tagline {
+    margin: 0.9rem 0 0;
+    color: var(--accent-soft);
+    font-size: clamp(1.1rem, 0.95rem + 0.8vw, 1.45rem);
+    line-height: 1.35;
+  }
+
+  .lede {
+    margin: 1.1rem 0 0;
+    max-width: 44rem;
+    color: var(--muted);
+    font-size: clamp(1rem, 0.95rem + 0.25vw, 1.1rem);
+  }
+
+  .callout {
+    margin: 1.4rem 0 0;
+    padding: 0.9rem 1.15rem;
+    border-left: 2px solid var(--accent);
+    border-radius: 0 0.75rem 0.75rem 0;
+    background: rgba(90, 165, 255, 0.08);
+    color: var(--muted);
+    font-size: 0.94rem;
+  }
+
+  .callout strong {
+    color: var(--text);
+  }
+
+  .tags {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.5rem;
+    margin: 1.4rem 0 0;
+    padding: 0;
+    list-style: none;
+  }
+
+  .tags li {
+    padding: 0.22rem 0.65rem;
+    border: 1px solid var(--border);
+    border-radius: 999px;
+    background: rgba(90, 165, 255, 0.08);
+    color: var(--muted);
+    font-size: 0.78rem;
+  }
+
+  .actions {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.75rem;
+    margin-top: 1.6rem;
+  }
+
+  .button {
+    display: inline-block;
+    padding: 0.62rem 1.05rem;
+    border: 1px solid var(--border);
+    border-radius: 0.7rem;
+    background: rgba(90, 165, 255, 0.08);
+    color: var(--text);
+    font-size: 0.92rem;
+    font-weight: 600;
+    text-decoration: none;
+  }
+
+  .button:hover {
+    border-color: var(--hairline);
+    background: rgba(90, 165, 255, 0.16);
+  }
+
+  .button.primary {
+    border-color: rgba(120, 180, 255, 0.55);
+    background: #2f7ff0;
+    color: #ffffff;
+  }
+
+  .button.primary:hover {
+    background: #4a91f7;
+  }
+
+  h2 {
+    margin: 0;
+    font-size: clamp(1.5rem, 1.25rem + 1vw, 2rem);
+    line-height: 1.25;
+    letter-spacing: -0.01em;
+  }
+
+  .section-intro {
+    margin: 0.6rem 0 0;
+    max-width: 44rem;
+    color: var(--muted);
+  }
+
+  .grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(min(100%, 15.5rem), 1fr));
+    gap: 1rem;
+    margin-top: 1.5rem;
+  }
+
+  .card {
+    padding: 1.2rem 1.25rem;
+    border: 1px solid var(--border);
+    border-radius: 1rem;
+    background: var(--panel);
+  }
+
+  .card h3 {
+    margin: 0 0 0.5rem;
+    font-size: 1.05rem;
+  }
+
+  .card p {
+    margin: 0;
+    color: var(--muted);
+    font-size: 0.93rem;
+  }
+
+  .step {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+    gap: 1.1rem;
+    margin-top: 2rem;
+    align-items: start;
+  }
+
+  .step > * {
+    min-width: 0;
+  }
+
+  @media (min-width: 820px) {
+    .step {
+      grid-template-columns: minmax(0, 0.95fr) minmax(0, 1.35fr);
+      gap: 1.6rem;
+    }
+
+    .step:nth-of-type(even) .step-text {
+      order: 2;
+    }
+
+    .step:nth-of-type(even) .shot {
+      order: 1;
+    }
+  }
+
+  .step-url {
+    display: inline-block;
+    margin-bottom: 0.7rem;
+    color: var(--muted);
+    font-size: 0.78rem;
+  }
+
+  .step h3 {
+    margin: 0 0 0.45rem;
+    font-size: 1.08rem;
+  }
+
+  .step .step-text p {
+    margin: 0 0 0.65rem;
+    color: var(--muted);
+    font-size: 0.94rem;
+  }
+
+  .step .step-text p:last-child {
+    margin-bottom: 0;
+  }
+
+  .shot {
+    margin: 0;
+    padding: 0.7rem;
+    border: 1px solid var(--border);
+    border-radius: 1rem;
+    background: var(--panel-2);
+  }
+
+  .shot img {
+    display: block;
+    width: 100%;
+    height: auto;
+    border: 1px solid rgba(255, 255, 255, 0.08);
+    border-radius: 0.65rem;
+  }
+
+  .shot figcaption {
+    margin-top: 0.6rem;
+    color: var(--muted);
+    font-size: 0.8rem;
+    line-height: 1.5;
+  }
+
+  .shot--narrow {
+    max-width: 24rem;
+  }
+
+  .steps-list {
+    margin: 1rem 0 0;
+    padding-left: 1.3rem;
+    color: var(--muted);
+  }
+
+  .steps-list li + li {
+    margin-top: 0.6rem;
+  }
+
+  .steps-list strong {
+    color: var(--text);
+  }
+
+  .evidence {
+    margin-top: 1.5rem;
+    padding: 1.1rem 1.25rem;
+    border: 1px solid var(--border);
+    border-radius: 1rem;
+    background: var(--panel-2);
+  }
+
+  .evidence h3 {
+    margin: 0 0 0.45rem;
+    font-size: 1rem;
+  }
+
+  .evidence p {
+    margin: 0 0 0.75rem;
+    color: var(--muted);
+    font-size: 0.92rem;
+  }
+
+  pre {
+    margin: 0;
+    padding: 0.9rem 1rem;
+    overflow-x: auto;
+    border: 1px solid var(--border);
+    border-radius: 0.7rem;
+    background: #060b14;
+    color: #cfe3ff;
+    font-size: 0.82rem;
+    line-height: 1.6;
+  }
+
+  code {
+    font-family: ui-monospace, SFMono-Regular, Menlo, Consolas,
+                 "Cascadia Mono", "Courier New", monospace;
+  }
+
+  p code,
+  li code,
+  td code {
+    padding: 0.08rem 0.32rem;
+    border-radius: 0.3rem;
+    background: rgba(120, 165, 255, 0.12);
+    color: #d7e7ff;
+    font-size: 0.88em;
+  }
+
+  .table-wrap {
+    margin-top: 1.4rem;
+    overflow-x: auto;
+    border: 1px solid var(--border);
+    border-radius: 0.9rem;
+  }
+
+  table {
+    width: 100%;
+    min-width: 34rem;
+    border-collapse: collapse;
+    font-size: 0.88rem;
+  }
+
+  th,
+  td {
+    padding: 0.65rem 0.8rem;
+    border-bottom: 1px solid rgba(120, 165, 255, 0.14);
+    text-align: left;
+    vertical-align: top;
+  }
+
+  tr:last-child td {
+    border-bottom: 0;
+  }
+
+  th {
+    color: var(--accent-soft);
+    font-weight: 600;
+  }
+
+  td:first-child {
+    color: var(--text);
+    white-space: nowrap;
+  }
+
+  td {
+    color: var(--muted);
+  }
+
+  .note {
+    margin: 0.7rem 0 0;
+    color: var(--muted);
+    font-size: 0.82rem;
+  }
+
+  .run-grid {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+    gap: 1.5rem;
+    margin-top: 1.4rem;
+    align-items: start;
+  }
+
+  .run-grid > * {
+    min-width: 0;
+  }
+
+  @media (min-width: 860px) {
+    .run-grid {
+      grid-template-columns: minmax(0, 1.25fr) minmax(0, 0.75fr);
+    }
+  }
+
+  .run-grid h3 {
+    margin: 0 0 0.45rem;
+    font-size: 1rem;
+  }
+
+  .run-grid p,
+  .run-grid li {
+    color: var(--muted);
+    font-size: 0.92rem;
+  }
+
+  .run-grid ul {
+    margin: 0.4rem 0 0;
+    padding-left: 1.2rem;
+  }
+
+  .run-grid li + li {
+    margin-top: 0.45rem;
+  }
+
+  .site-footer {
+    margin-top: 4rem;
+    padding: 1.5rem 0 3rem;
+    border-top: 1px solid var(--border);
+    color: var(--muted);
+    font-size: 0.84rem;
+  }
+
+  .site-footer p {
+    margin: 0.35rem 0 0;
+  }
+
+  @media (max-width: 480px) {
+    .wrap {
+      width: min(100% - 1.75rem, 64rem);
+    }
+
+    .step h3 {
+      font-size: 1.02rem;
+    }
+
+    .shot {
+      padding: 0.5rem;
+      border-radius: 0.8rem;
+    }
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    html {
+      scroll-behavior: auto;
+    }
+  }
+</style>
+</head>
+<body>
+  <a class="skip-link" href="#main">Skip to content</a>
+
+  <header class="wrap site-header">
+    <a class="brand" href="#top">LabReady</a>
+    <nav class="nav" aria-label="Page sections">
+      <a href="#what">What it does</a>
+      <a href="#walkthrough">Walkthrough</a>
+      <a href="#how">How it works</a>
+      <a href="#run">Run it</a>
+      <a href="https://github.com/Tescheauf/labready">Source</a>
+      <a href="https://tescheauf.github.io/">Portfolio</a>
+    </nav>
+  </header>
+
+  <main id="main">
+    <div class="wrap" id="top">
+      <section class="hero" aria-labelledby="hero-title">
+        <p class="eyebrow">Personal project · Week 10 course lab · Week 12 portfolio</p>
+        <h1 id="hero-title">LabReady</h1>
+        <p class="tagline">Lab-prep answers and saved reminders.</p>
+        <p class="lede">
+          A local Python chat assistant that answers lab-prep questions from three small
+          record files — where the lab is, what to bring, and when the loan desk closes
+          — and saves a reminder only after you confirm it.
+        </p>
+        <p class="callout">
+          <strong>This GitHub Pages site is the walkthrough.</strong> LabReady needs a local
+          Python server and an API key, so the app itself is not running here.
+        </p>
+        <ul class="tags" aria-label="Tech stack">
+          <li>Python 3.11+</li>
+          <li>Local HTTP server</li>
+          <li>OpenAI-compatible API</li>
+          <li>No framework</li>
+        </ul>
+        <div class="actions">
+          <a class="button primary" href="#walkthrough">Open the walkthrough</a>
+          <a class="button" href="https://github.com/Tescheauf/labready">Source on GitHub</a>
+        </div>
+      </section>
+
+      <section id="what" aria-labelledby="what-title">
+        <h2 id="what-title">What it does</h2>
+        <p class="section-intro">
+          Three small behaviours, each checked in the Week 10 test record.
+        </p>
+        <div class="grid">
+          <article class="card">
+            <h3>Answers from records</h3>
+            <p>
+              The model chooses a route (<code>room</code>, <code>checklist</code>,
+              <code>prepare</code> or <code>answer</code>). Python reads the matching
+              local file and passes it in. If a record is missing, the assistant refuses
+              instead of guessing.
+            </p>
+          </article>
+          <article class="card">
+            <h3>Confirms before saving</h3>
+            <p>
+              <code>Remind me to bring a charger</code> is shown back as a proposal and
+              written to <code>reminders.txt</code> only after you reply <code>yes</code>.
+              <code>show reminders</code> lists the saved items.
+            </p>
+          </article>
+          <article class="card">
+            <h3>Keeps the key on the server</h3>
+            <p>
+              <code>OPENAI_API_KEY</code> is read from the server environment. The browser
+              only receives <code>/api/chat</code> replies; it never receives the key, the
+              record files or <code>reminders.txt</code> (<code>/reminders.txt</code> returns 404).
+            </p>
+          </article>
+        </div>
+      </section>
+
+      <section id="walkthrough" aria-labelledby="walkthrough-title">
+        <h2 id="walkthrough-title">Walkthrough</h2>
+        <p class="section-intro">
+          The screenshots below were captured from a local run on 2026-12-18 at
+          <code>http://127.0.0.1:8010</code>. The reminder flow does not call the model,
+          so it needs no working model key; the server still requires the environment
+          variables to start. The model-backed questions were not re-run for these
+          screenshots; their verified Week 10 record is in the next section.
+        </p>
+
+        <div class="step">
+          <div class="step-text">
+            <p class="step-url">Step 1</p>
+            <h3>Start the server and open the chat page</h3>
+            <p>
+              Run <code>python server.py</code> in <code>app/</code>, then open
+              <code>http://127.0.0.1:8000</code>. The page shows the LabReady title, the
+              greeting and a status of <strong>Local</strong>.
+            </p>
+            <p>
+              The first step of the walkthrough is simply an empty conversation, ready for
+              a question or a reminder.
+            </p>
+          </div>
+          <figure class="shot">
+            <img src="assets/ui-home.png" width="974" height="807"
+                 alt="The LabReady chat page after opening the local server: LabReady header, greeting, empty chat log, a message box and a Send button.">
+            <figcaption>The chat page in a desktop browser, before the first message.</figcaption>
+          </figure>
+        </div>
+
+        <div class="step">
+          <div class="step-text">
+            <p class="step-url">Step 2</p>
+            <h3>Ask for a reminder</h3>
+            <p>
+              Type <code>Remind me to bring a charger</code> and press Send. The assistant
+              proposes the reminder and waits for <code>yes</code> or <code>no</code>.
+            </p>
+            <p>
+              This part is handled by Python before any model call, so the proposal appears
+              even with a placeholder key (the server still needs <code>OPENAI_API_KEY</code>
+              and <code>OPENAI_MODEL</code> set to start).
+            </p>
+          </div>
+          <figure class="shot">
+            <img src="assets/ui-reminder-proposal.png" width="974" height="807"
+                 alt="The chat page showing the user message 'Remind me to bring a charger' and the assistant's reply proposing the reminder and asking for yes or no.">
+            <figcaption>A proposed reminder — nothing has been saved yet.</figcaption>
+          </figure>
+        </div>
+
+        <div class="step">
+          <div class="step-text">
+            <p class="step-url">Step 3</p>
+            <h3>Confirm, then list the reminders</h3>
+            <p>
+              Reply <code>yes</code>, then type <code>show reminders</code>. The confirmed
+              reminder is written to <code>reminders.txt</code>, so it survives a restart
+              in the Step 6 and Step 7 versions.
+            </p>
+            <p>
+              The reply <code>Reminder added and saved: bring a charger</code> is shown in
+              the chat log, followed by the numbered list.
+            </p>
+          </div>
+          <figure class="shot">
+            <img src="assets/ui-reminder-saved.png" width="974" height="807"
+                 alt="The chat page after replying yes and typing show reminders: the assistant confirms the reminder was saved and lists '1. bring a charger'.">
+            <figcaption>After <code>yes</code> and <code>show reminders</code>.</figcaption>
+          </figure>
+        </div>
+
+        <div class="step">
+          <div class="step-text">
+            <p class="step-url">Step 4</p>
+            <h3>Check a narrow screen</h3>
+            <p>
+              The same conversation at 390&nbsp;px wide: the chat log, message box and Send
+              button remain usable, and messages stay inside the screen.
+            </p>
+            <p>
+              This is the layout a phone browser shows; the screenshots were taken at
+              double pixel density.
+            </p>
+          </div>
+          <figure class="shot shot--narrow">
+            <img src="assets/ui-mobile.png" width="780" height="1688"
+                 alt="The same LabReady conversation at 390 pixels wide, with the reminder proposal, confirmation and reminder list stacked vertically.">
+            <figcaption>The reminder conversation at a 390&nbsp;px viewport.</figcaption>
+          </figure>
+        </div>
+      </section>
+
+      <section id="how" aria-labelledby="how-title">
+        <h2 id="how-title">How a lab question is answered</h2>
+        <p class="section-intro">
+          The message goes through Python first. The model chooses a route, but Python
+          decides which file data is allowed into the answer.
+        </p>
+        <ol class="steps-list">
+          <li>
+            The browser sends the message to <code>POST /api/chat</code>.
+          </li>
+          <li>
+            <code>server.py</code> reuses <code>agent_v7.handle_message()</code>. Reminder
+            rules are local; any other message is sent to the model, which chooses
+            <code>room</code>, <code>checklist</code>, <code>prepare</code> or
+            <code>answer</code>.
+          </li>
+          <li>
+            For <code>room</code> or <code>checklist</code>, Python reads the matching
+            record file. For <code>prepare</code>, Python reads all three and gives them to
+            the model to compare the arrival time with the loan-desk closing time. The
+            model writes the final text and Python returns it to the page.
+          </li>
+          <li>
+            Python keeps the earlier messages in a list and sends that history with each
+            request; the model itself has no memory between calls.
+          </li>
+        </ol>
+
+        <div class="evidence">
+          <h3>From the Week 10 test record</h3>
+          <p>
+            This is what the local test terminal printed for
+            <code>How should I get ready for lab if I arrive at 14:55?</code>:
+          </p>
+          <pre><code>PROPOSED: prepare
+TOOL prepare: checklist=Bring a laptop and charger.; room=Room B204.; loan_desk=14:50</code></pre>
+          <p>
+            The answer gave Room B204, laptop and charger, and said the loan desk closed at
+            14:50. When <code>loan_desk_closes.txt</code> was temporarily renamed, the
+            assistant printed
+            <code>I can't verify the answer. Missing record(s): loan_desk_closes.txt</code>
+            instead of making something up.
+          </p>
+        </div>
+
+        <div class="table-wrap">
+          <table>
+            <caption class="note" style="text-align:left; padding:0.75rem 0.8rem 0;">
+              Week 10 test record — not re-run for this GitHub Pages release.
+            </caption>
+            <thead>
+              <tr>
+                <th scope="col">Check</th>
+                <th scope="col">What the Week 10 record shows</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr>
+                <td>History on / off</td>
+                <td>
+                  With history, the chatbot recalled a practice code. With only the new
+                  message, it could not recall it.
+                </td>
+              </tr>
+              <tr>
+                <td>System role</td>
+                <td>
+                  With the study-coach role it gave one short hint; without it, a long
+                  explanation.
+                </td>
+              </tr>
+              <tr>
+                <td>Reminder yes / no</td>
+                <td>
+                  <code>no</code> did not add the reminder; <code>yes</code> saved and
+                  listed it.
+                </td>
+              </tr>
+              <tr>
+                <td>Restart persistence</td>
+                <td>
+                  Step 6 reloaded a saved reminder after a restart. Step 5 stayed in memory
+                  only and was empty after a restart.
+                </td>
+              </tr>
+              <tr>
+                <td>Missing record</td>
+                <td>
+                  Refused with the missing filename instead of answering.
+                </td>
+              </tr>
+              <tr>
+                <td>Website</td>
+                <td>
+                  <code>GET /</code> returned 200; <code>/api/chat</code> returned the Step 7
+                  answer; a confirmed reminder was saved; <code>/reminders.txt</code>
+                  returned 404.
+                </td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+        <p class="note">
+          The full test table is in my Week 10 report, which is not in this public
+          repository. Only the summary above is repeated here.
+        </p>
+      </section>
+
+      <section id="run" aria-labelledby="run-title">
+        <h2 id="run-title">Run it yourself</h2>
+        <p class="section-intro">
+          Requirements: Python 3.11 or newer, the <code>openai</code> package and your own
+          AILab API key. The app is in <code>app/</code>.
+        </p>
+        <div class="run-grid">
+          <div>
+            <h3>Start the local server</h3>
+            <pre><code>git clone https://github.com/Tescheauf/labready.git
+cd labready/app
+python -m pip install -r requirements.txt
+
+$env:OPENAI_BASE_URL = "https://ailab.gbu.edu.cn/v1"
+$env:OPENAI_API_KEY = "YOUR_API_KEY"
+$env:OPENAI_MODEL = "deepseek-v4-flash"
+
+python server.py</code></pre>
+            <p class="note">
+              Then open <code>http://127.0.0.1:8000</code>. To use another port, set
+              <code>$env:PORT = "8001"</code> before starting. Keep the server window open.
+            </p>
+          </div>
+          <div>
+            <h3>What stays local</h3>
+            <ul>
+              <li>The API key is read from the environment and never written to disk or sent
+                to the browser.</li>
+              <li><code>reminders.txt</code> is created in <code>app/</code> when you confirm
+                one, and is ignored by Git.</li>
+              <li>Do not commit a key, the reminder file or personal data.</li>
+              <li>The terminal versions are in <code>app/</code> too:
+                <code>python agent_v7.py</code> runs the same Step 7 agent without the web
+                page.</li>
+            </ul>
+          </div>
+        </div>
+        <p class="callout">
+          <strong>What this site hosts:</strong> only this walkthrough. GitHub Pages serves
+          static files; it does not run Python. The source and the run instructions are in
+          the repository, and there is no hosted live backend.
+        </p>
+      </section>
+
+      <section id="limits" aria-labelledby="limits-title">
+        <h2 id="limits-title">Limits and what I would improve</h2>
+        <ul class="steps-list">
+          <li>It is a local single-process server with no authentication.</li>
+          <li>Conversation history is an in-memory Python list, so it resets when the server
+            stops.</li>
+          <li>The route choice depends on the model; a wrong route can miss the right
+            record.</li>
+          <li>There is no automated test suite yet. The checks above are the Week 10
+            test run.</li>
+          <li>Next: separate the routing logic from the model call, add automated tests, and
+            keep reminders in a small database.</li>
+        </ul>
+      </section>
+
+      <section id="credits" aria-labelledby="credits-title">
+        <h2 id="credits-title">Credits, permission and AI</h2>
+        <ul class="steps-list">
+          <li>
+            <strong>Course origin:</strong> Week 10 individual lab, <em>Building Agentic AI
+            Products with Vibe Coding</em>. The instructor-provided Step 4 starter file
+            (<code>agent_v4.py</code>) is not included. Steps 5–7, the server and the web
+            page are my own edited course work; the Week 10 report is not included.
+          </li>
+          <li>
+            <strong>Third-party material:</strong> the <code>openai</code> Python package
+            and the AILab OpenAI-compatible endpoint. No third-party images, fonts or
+            scripts are included. The screenshots are captures of my own local run.
+          </li>
+          <li>
+            <strong>Privacy:</strong> no API key, student ID, email or personal reminder is
+            included. The lab records are course sample values.
+          </li>
+          <li>
+            <strong>AI disclosure:</strong> the original app is Week 10 AI-Allowed course
+            work. This walkthrough page and its README were prepared on 2026-12-18 with AI
+            help (DeepSeek Harness) and reviewed before publishing.
+          </li>
+        </ul>
+      </section>
+    </div>
+  </main>
+
+  <footer class="wrap site-footer">
+    <p>
+      <a href="https://github.com/Tescheauf/labready">Source</a> ·
+      <a href="https://tescheauf.github.io/">Portfolio</a> ·
+      <a href="https://github.com/Tescheauf">GitHub</a>
+    </p>
+    <p>Updated 2026-12-18 · LabReady</p>
+  </footer>
+</body>
+</html>

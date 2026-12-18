@@ -1,0 +1,36 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>LabReady</title>
+  <link rel="stylesheet" href="/style.css">
+</head>
+<body>
+  <main class="chat-app">
+    <header class="chat-header">
+      <div>
+        <h1>LabReady</h1>
+        <p>Lab-prep answers and saved reminders</p>
+      </div>
+      <span class="status" id="status">Local</span>
+    </header>
+
+    <section id="chat-log" class="chat-log" aria-live="polite">
+      <article class="message assistant">
+        <p>Hi! Ask me how to get ready for lab, where the lab is, or what to bring. You can also ask me to save a reminder.</p>
+      </article>
+    </section>
+
+    <form id="chat-form" class="chat-form" autocomplete="off">
+      <label class="sr-only" for="message">Message</label>
+      <textarea id="message" name="message" rows="1" placeholder="Type a message..." required></textarea>
+      <button id="send" type="submit">Send</button>
+    </form>
+
+    <p class="hint">Tip: reply <strong>yes</strong> or <strong>no</strong> when the assistant proposes a reminder.</p>
+  </main>
+
+  <script src="/app.js"></script>
+</body>
+</html>

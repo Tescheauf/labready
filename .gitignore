@@ -1,0 +1,13 @@
+# Local runtime state
+reminders.txt
+app/reminders.txt
+
+# Python
+__pycache__/
+*.pyc
+.venv/
+.env
+
+# OS / editor
+.DS_Store
+Thumbs.db
